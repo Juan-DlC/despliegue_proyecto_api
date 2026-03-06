@@ -1,0 +1,35 @@
+name: Docker Image CI
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Login to GitHub Container Registry
+      uses: docker/login-action@v2
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build and Push Images
+      run: |
+        # Convertimos el nombre de usuario a minúsculas
+        USER_LOWER=$(echo "${{ github.actor }}" | tr '[:upper:]' '[:lower:]')
+        
+        # Construir y subir Backend
+        docker build ./backend -t ghcr.io/$USER_LOWER/backend-ecommerce:latest
+        docker push ghcr.io/$USER_LOWER/backend-ecommerce:latest
+        
+        # Construir y subir Frontend
+        docker build ./frontend -t ghcr.io/$USER_LOWER/frontend-ecommerce:latest
+        docker push ghcr.io/$USER_LOWER/frontend-ecommerce:latest
+
+        # Construir y subir Nginx
+        docker build ./nginx -t ghcr.io/$USER_LOWER/nginx-ecommerce:latest
+        docker push ghcr.io/$USER_LOWER/nginx-ecommerce:latest
